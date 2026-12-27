@@ -45,18 +45,24 @@ Hydrate H2O Dry | .dry | https://discmaster.textfiles.com/search?format=dryArchi
 LG Encrypted EPK | .epk | https://www.lg.com/us/support/product/lg-OLED83B6GUA.AUS?tab=1 | ? | https://github.com/openlgtv/epk2extract | detected
 
 ## Other Todos
+- \# `<package>` = pypi package
 - Unreal ZenLoader: ZenTool -> [retoc](https://github.com/trumank/retoc)
-- lib/crypto.py:crc_hash City/Farm Hash
 - RE Engine PAK: ree.unpacker -> Custom
 - lib/crypto.py:crc_hash KBKDF HMAC/CMAC https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/#kbkdf
-- lib/crypto.py:decrypt/crc_hash non pure python ascon
 - lib/crypto.py:crc_hash non pure python blake
-- lib/crypto.py:crc_hash blake2bp/blake2sp
 - Themida: mal_unpack -> https://github.com/Hendi48/Magicmida/issues/60 or https://github.com/TopSoftdeveloper/UnpackThemida/issues/3
 - lib/crypto.py:decrypt XSalsa20
 - lib/crypto.py:crc_hash XSalsa20-Poly1305
 - lib/crypto.py:crc_hash non xpg4 Tru64 cksum
 - lib/crypto.py:crc_hash SipHash-4-8
+- lib/crypto.py:crc_hash GOST (russian stuff)
+- lib/crypto.py:crc_hash RIPEMD-128/256/320
+- lib/crypto.py:decrypt non pure python Rijndael
+- lib/crypto.py:crc_hash non pure python MD6
+- lib/crypto.py:crc_hash non pure python t1ha (`t1ha` & `pyhash` are broken)
+- lib/crypto.py:crc_hash wyhash (`wyhash` is broken)
+- lib/crypto.py:crc_hash SHA-3 Finalists Grøstl & Skein
+- lib/crypto.py:crc_hash SHA-0
 
 ### CD-i RTF dev interview:
 > Q: what is a .rtr file?

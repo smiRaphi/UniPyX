@@ -1751,7 +1751,7 @@ def extract4_5(inp:str,out:str,t:str) -> bool:
                 p.reverse()
 
                 f.seek(fe[3])
-                writefile(o + '/' + '/'.join(p),decrypt(f.readc(fe[4]),'cxori',k))
+                writefile(o + '/' + '/'.join(p),decrypt(f.readc(fe[4]),'cxors',k))
 
             f.close()
             if fs: return

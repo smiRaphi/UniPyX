@@ -13,31 +13,31 @@ XEXPORT long __stdcall XMemDecompressSegmentTD(void *pContext, void *pDestinatio
                                               size_t SrcSize, size_t DestSize, size_t Offset);
 
 struct OZUserData {
-    const uint8_t *ib;
+    const u8 *ib;
     size_t ip;
     size_t is;
-    uint8_t *ob;
+    u8 *ob;
     size_t op;
     size_t os;
 };
-static size_t oz_readb(void *ctx, uint8_t *buf, size_t s) {
-    struct OZUserData *b = *(struct OZUserData **)ctx;
-    if (b->ip + s > b->is) s = b->is - b->ip;
-    memcpy(buf, b->ib + b->ip, s);
-    b->ip += s;
+static size_t oz_readb(void *ctx, u8 *buf, size_t s) {
+    struct OZUserData *u = *(struct OZUserData **)ctx;
+    if (u->ip + s > u->is) s = u->is - u->ip;
+    memcpy(buf, u->ib + u->ip, s);
+    u->ip += s;
     return s;
 }
-static size_t oz_writeb(void *ctx, const uint8_t *buf, size_t s) {
-    struct OZUserData *b = *(struct OZUserData **)ctx;
-    if (b->op + s > b->os) s = b->os - b->op;
-    memcpy(b->ob + b->op, buf, s);
-    b->op += s;
+static size_t oz_writeb(void *ctx, const u8 *buf, size_t s) {
+    struct OZUserData *u = *(struct OZUserData **)ctx;
+    if (u->op + s > u->os) s = u->os - u->op;
+    memcpy(u->ob + u->op, buf, s);
+    u->op += s;
     return s;
 }
 XIMPORT(unimplode6a)
 #include <unimplode6a.h>
-EXPORT int decompress_zip_implode(const uint8_t *restrict src, const size_t zsize,
-                                        uint8_t *restrict dst, const size_t usize, const uint16_t flags) {
+EXPORT int decompress_zip_implode(const u8 *restrict src, const size_t zsize,
+                                        u8 *restrict dst, const size_t usize, const u16 flags) {
     ui6a_ctx *ui6a = NULL;
     struct OZUserData u;
     u.ib = src;u.ip = 0;u.is = zsize;
@@ -59,8 +59,8 @@ EXPORT int decompress_zip_implode(const uint8_t *restrict src, const size_t zsiz
 }
 XIMPORT(ozunreduce)
 #include <ozunreduce.h>
-EXPORT int decompress_zip_reduce(const uint8_t *restrict src, const size_t zsize,
-                                       uint8_t *restrict dst, const size_t usize, const uint8_t level) {
+EXPORT int decompress_zip_reduce(const u8 *restrict src, const size_t zsize,
+                                       u8 *restrict dst, const size_t usize, const u8 level) {
     ozur_ctx *ozur = NULL;
     struct OZUserData u;
     u.ib = src;u.ip = 0;u.is = zsize;
@@ -83,8 +83,8 @@ EXPORT int decompress_zip_reduce(const uint8_t *restrict src, const size_t zsize
 }
 XIMPORT(ozunshrink)
 #include <ozunshrink.h>
-EXPORT int decompress_zip_shrink(const uint8_t *restrict src, const size_t zsize,
-                                       uint8_t *restrict dst, const size_t usize) {
+EXPORT int decompress_zip_shrink(const u8 *restrict src, const size_t zsize,
+                                       u8 *restrict dst, const size_t usize) {
     ozus_ctx *ozus = NULL;
     struct OZUserData u;
     u.ib = src;u.ip = 0;u.is = zsize;
@@ -106,8 +106,8 @@ EXPORT int decompress_zip_shrink(const uint8_t *restrict src, const size_t zsize
 }
 
 XIMPORT(lzfse)
-EXPORT ssize_t decompress_lzfse(const uint8_t *restrict src, const size_t zsize,
-                                      uint8_t *restrict dst, const size_t usize) {
+EXPORT ssize_t decompress_lzfse(const u8 *restrict src, const size_t zsize,
+                                      u8 *restrict dst, const size_t usize) {
     void *aux = malloc(lzfse_decode_scratch_size());
     if (!aux) return -1;
     ssize_t r = lzfse_decode_buffer(dst, usize, src, zsize, aux);
@@ -117,10 +117,10 @@ EXPORT ssize_t decompress_lzfse(const uint8_t *restrict src, const size_t zsize,
 
 XIMPORT(lpaq8_zzz)
 #include <lpaq8_zzz.h>
-EXPORT ssize_t decompress_lpaq8(uint8_t *restrict src, size_t zsize,
-                                uint8_t *restrict dst, const size_t usize) {
+EXPORT ssize_t decompress_lpaq8(u8 *restrict src, size_t zsize,
+                                u8 *restrict dst, const size_t usize) {
     size_t us = usize;
-    uint8_t d1;
+    u8 d1;
     size_t d2;
     int r = lpaq8D(src, zsize, dst, &us, &d1, &d2);
     if (r != 0) return -r;
@@ -134,9 +134,9 @@ typedef struct {
 } ZSTD_Buffer;
 XIMPORT(zstd)
 void *ZSTD_createDCtx(void);
-EXPORT ssize_t decompress_zstd(uint8_t *restrict src, const  size_t zsize,
-                              uint8_t **restrict dst, const ssize_t usize,
-                         const uint8_t *restrict dct, const  size_t dsize) {
+EXPORT ssize_t decompress_zstd(u8 *restrict src, const  size_t zsize,
+                              u8 **restrict dst, const ssize_t usize,
+                         const u8 *restrict dct, const  size_t dsize) {
     void *ctx = ZSTD_createDCtx();
     if (!ctx) return -1;
     ssize_t r;
@@ -164,7 +164,7 @@ EXPORT ssize_t decompress_zstd(uint8_t *restrict src, const  size_t zsize,
 
             if (obuf.size == obuf.pos) {
                 us *= 2;
-                uint8_t *ndst = realloc(*dst, us);
+                u8 *ndst = realloc(*dst, us);
                 if (!ndst) { r = -1; goto cleanup; }
                 *dst = ndst;
                 obuf.buf = *dst;
@@ -182,38 +182,79 @@ cleanup:
 }
 
 XIMPORT(Aaru.Compression.Native.WinZipJpeg)
-EXPORT ssize_t decompress_winzip_jpeg(const uint8_t *restrict src, const size_t zsize,
-                                            uint8_t *restrict dst, ssize_t usize) {
-    int32_t r = AARU_zip_winzipjpeg_decode_buffer(src, zsize, dst, &usize);
+EXPORT ssize_t decompress_winzip_jpeg(const u8 *restrict src, const size_t zsize,
+                                            u8 *restrict dst, ssize_t usize) {
+    s32 r = AARU_zip_winzipjpeg_decode_buffer(src, zsize, dst, &usize);
     if (r < 0) return r;
     return usize;
 }
 
 XIMPORT(tersedecompress)
-EXPORT ssize_t decompress_terse(const uint8_t *restrict src, const size_t zsize,
-                                      uint8_t *restrict dst, const ssize_t usize, const int8_t text) {
+EXPORT ssize_t decompress_terse(const u8 *restrict src, const size_t zsize,
+                                      u8 *restrict dst, const ssize_t usize, const s8 text) {
     return tersedecompress_decompress(src, zsize, dst, usize, text);
 }
 
 XIMPORT(libucl)
-XEXPORT int32_t ucl_nrv2b_decompress_8(const uint8_t *src, uint32_t src_len, uint8_t *dst, uint32_t *dst_len, void *wrkmem);
-XEXPORT int32_t ucl_nrv2b_decompress_le16(const uint8_t *src, uint32_t src_len, uint8_t *dst, uint32_t *dst_len, void *wrkmem);
-XEXPORT int32_t ucl_nrv2b_decompress_le32(const uint8_t *src, uint32_t src_len, uint8_t *dst, uint32_t *dst_len, void *wrkmem);
-XEXPORT int32_t ucl_nrv2b_decompress_safe_8(const uint8_t *src, uint32_t src_len, uint8_t *dst, uint32_t *dst_len, void *wrkmem);
-XEXPORT int32_t ucl_nrv2b_decompress_safe_le16(const uint8_t *src, uint32_t src_len, uint8_t *dst, uint32_t *dst_len, void *wrkmem);
-XEXPORT int32_t ucl_nrv2b_decompress_safe_le32(const uint8_t *src, uint32_t src_len, uint8_t *dst, uint32_t *dst_len, void *wrkmem);
-XEXPORT int32_t ucl_nrv2d_decompress_8(const uint8_t *src, uint32_t src_len, uint8_t *dst, uint32_t *dst_len, void *wrkmem);
-XEXPORT int32_t ucl_nrv2d_decompress_le16(const uint8_t *src, uint32_t src_len, uint8_t *dst, uint32_t *dst_len, void *wrkmem);
-XEXPORT int32_t ucl_nrv2d_decompress_le32(const uint8_t *src, uint32_t src_len, uint8_t *dst, uint32_t *dst_len, void *wrkmem);
-XEXPORT int32_t ucl_nrv2d_decompress_safe_8(const uint8_t *src, uint32_t src_len, uint8_t *dst, uint32_t *dst_len, void *wrkmem);
-XEXPORT int32_t ucl_nrv2d_decompress_safe_le16(const uint8_t *src, uint32_t src_len, uint8_t *dst, uint32_t *dst_len, void *wrkmem);
-XEXPORT int32_t ucl_nrv2d_decompress_safe_le32(const uint8_t *src, uint32_t src_len, uint8_t *dst, uint32_t *dst_len, void *wrkmem);
-XEXPORT int32_t ucl_nrv2e_decompress_8(const uint8_t *src, uint32_t src_len, uint8_t *dst, uint32_t *dst_len, void *wrkmem);
-XEXPORT int32_t ucl_nrv2e_decompress_le16(const uint8_t *src, uint32_t src_len, uint8_t *dst, uint32_t *dst_len, void *wrkmem);
-XEXPORT int32_t ucl_nrv2e_decompress_le32(const uint8_t *src, uint32_t src_len, uint8_t *dst, uint32_t *dst_len, void *wrkmem);
-XEXPORT int32_t ucl_nrv2e_decompress_safe_8(const uint8_t *src, uint32_t src_len, uint8_t *dst, uint32_t *dst_len, void *wrkmem);
-XEXPORT int32_t ucl_nrv2e_decompress_safe_le16(const uint8_t *src, uint32_t src_len, uint8_t *dst, uint32_t *dst_len, void *wrkmem);
-XEXPORT int32_t ucl_nrv2e_decompress_safe_le32(const uint8_t *src, uint32_t src_len, uint8_t *dst, uint32_t *dst_len, void *wrkmem);
+XEXPORT s32 ucl_nrv2b_decompress_8(const u8 *src, u32 src_len, u8 *dst, u32 *dst_len, void *wrkmem);
+XEXPORT s32 ucl_nrv2b_decompress_le16(const u8 *src, u32 src_len, u8 *dst, u32 *dst_len, void *wrkmem);
+XEXPORT s32 ucl_nrv2b_decompress_le32(const u8 *src, u32 src_len, u8 *dst, u32 *dst_len, void *wrkmem);
+XEXPORT s32 ucl_nrv2b_decompress_safe_8(const u8 *src, u32 src_len, u8 *dst, u32 *dst_len, void *wrkmem);
+XEXPORT s32 ucl_nrv2b_decompress_safe_le16(const u8 *src, u32 src_len, u8 *dst, u32 *dst_len, void *wrkmem);
+XEXPORT s32 ucl_nrv2b_decompress_safe_le32(const u8 *src, u32 src_len, u8 *dst, u32 *dst_len, void *wrkmem);
+XEXPORT s32 ucl_nrv2d_decompress_8(const u8 *src, u32 src_len, u8 *dst, u32 *dst_len, void *wrkmem);
+XEXPORT s32 ucl_nrv2d_decompress_le16(const u8 *src, u32 src_len, u8 *dst, u32 *dst_len, void *wrkmem);
+XEXPORT s32 ucl_nrv2d_decompress_le32(const u8 *src, u32 src_len, u8 *dst, u32 *dst_len, void *wrkmem);
+XEXPORT s32 ucl_nrv2d_decompress_safe_8(const u8 *src, u32 src_len, u8 *dst, u32 *dst_len, void *wrkmem);
+XEXPORT s32 ucl_nrv2d_decompress_safe_le16(const u8 *src, u32 src_len, u8 *dst, u32 *dst_len, void *wrkmem);
+XEXPORT s32 ucl_nrv2d_decompress_safe_le32(const u8 *src, u32 src_len, u8 *dst, u32 *dst_len, void *wrkmem);
+XEXPORT s32 ucl_nrv2e_decompress_8(const u8 *src, u32 src_len, u8 *dst, u32 *dst_len, void *wrkmem);
+XEXPORT s32 ucl_nrv2e_decompress_le16(const u8 *src, u32 src_len, u8 *dst, u32 *dst_len, void *wrkmem);
+XEXPORT s32 ucl_nrv2e_decompress_le32(const u8 *src, u32 src_len, u8 *dst, u32 *dst_len, void *wrkmem);
+XEXPORT s32 ucl_nrv2e_decompress_safe_8(const u8 *src, u32 src_len, u8 *dst, u32 *dst_len, void *wrkmem);
+XEXPORT s32 ucl_nrv2e_decompress_safe_le16(const u8 *src, u32 src_len, u8 *dst, u32 *dst_len, void *wrkmem);
+XEXPORT s32 ucl_nrv2e_decompress_safe_le32(const u8 *src, u32 src_len, u8 *dst, u32 *dst_len, void *wrkmem);
+
+XIMPORT(cmpsc16)
+#include <cmpsc16.h>
+static s32 cmpsc_read(void *ctx) {
+    struct OZUserData *u = (struct OZUserData *)ctx;
+    if (u->ip >= u->is) return -1;
+    return u->ib[u->ip++];
+}
+static s32 cmpsc_write(void *ctx, const u8 *buf, size_t size) {
+    struct OZUserData *u = (struct OZUserData *)ctx;
+    if (u->op + size > u->os) return 1;
+    memcpy(u->ob + u->op,buf,size);
+    u->op += size;
+    return 0;
+}
+EXPORT ssize_t decompress_cmpsc(const u8 *restrict src, size_t zsize,
+                                      u8 *restrict dst, ssize_t usize) {
+    struct OZUserData u;
+    u.ib = src;u.ip = 0;u.is = zsize;
+    u.ob = dst;u.op = 0;u.os = usize;
+    const ssize_t r = cmpsc16_stream_decode(cmpsc_read, cmpsc_write, &u, usize >> 32, usize & MASK(32));
+    if (r < 0) return r;
+    return u.op;
+}
+
+XIMPORT(komihash)
+#include <komihash.h>
+EXPORT u64 hash_komihash(const u8 *buf, size_t size, const u64 seed) { return komihash(buf, size, seed); }
+
+XIMPORT(polymur_hash)
+#include <polymur-hash.h>
+EXPORT u64 hash_polymur_seed(const u8 *buf, size_t size, u64 seed, u64 tweak) {
+    PolymurHashParams p;
+    polymur_init_params_from_seed(&p, seed);
+    return polymur_hash(buf, size, &p, tweak);
+}
+EXPORT u64 hash_polymur_seeds(const u8 *buf, size_t size, u64 key, u64 seed, u64 tweak) {
+    PolymurHashParams p;
+    polymur_init_params(&p, key, seed);
+    return polymur_hash(buf, size, &p, tweak);
+}
 
 EXPORT void free_exp(void *ptr) { free(ptr); }
 

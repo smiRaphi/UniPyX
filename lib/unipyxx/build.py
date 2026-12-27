@@ -44,6 +44,9 @@ DLDB = {
     'ozunreduce':('ozunreduce.h','https://raw.githubusercontent.com/jsummers/oldunzip/refs/heads/master/ozunreduce.h',(0,b'#include <stdint.h>\n#include <stdlib.h>\ntypedef intptr_t off_t;')),
     'ozunshrink':('ozunshrink.h','https://raw.githubusercontent.com/jsummers/oldunzip/refs/heads/master/ozunshrink.h',(0,b'#include <stdint.h>\n#include <stdlib.h>\ntypedef intptr_t off_t;')),
     'lpaq8_zzz':('lpaq8_zzz.h','https://raw.githubusercontent.com/WangXuan95/TinyZZZ/refs/heads/main/src/lpaq8CD.c'),
+    'cmpsc16':('cmpsc16.h','https://raw.githubusercontent.com/johnsonjh/infozip-av/refs/heads/pkav/unzip60/cmpsc16.c',(b'#include "cmpsc16.h"\n',b'#include <stddef.h>\ntypedef int (*cmpsc16_read_fn) (void *opaque);\ntypedef int (*cmpsc16_write_fn) (void *opaque, const unsigned char *, size_t);\n')),
+    'polymur_hash':('polymur-hash.h','https://raw.githubusercontent.com/orlp/polymur-hash/refs/heads/master/polymur-hash.h'),
+    'komihash':('komihash.h','https://raw.githubusercontent.com/avaneev/komihash/refs/heads/main/komihash.h'),
 }
 def get_lib(n:str):
     if DLDB[n][1] == 0: return os.path.join(LIBD + 'x',DLDB[n][0])

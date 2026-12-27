@@ -7,6 +7,7 @@ __pycache__
 /bin/AssetRipper/*
 /out
 *.exe
+*.notexe
 *.dll
 !/lib/unipyxx.dll
 *.pyo

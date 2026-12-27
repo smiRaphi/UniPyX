@@ -1193,6 +1193,30 @@ Unknown 2: {f.reads(f.readu32())}""")
 
             f.close()
             if fs: return
+        case 'Roblox Cache':
+            db.try_custom()
+            from lib.file import File
+            from lib.crypto import crc_hash
+            f = File(i,endian='<')
+            asrt(f.read(4) == b'RBXH' and f.readu32() == 2)
+
+            url = f.reads(f.readu32())
+            f.padc(1)
+            stat = f.readu32()
+            hl,hh,dl,dh = f.readu32(),f.readu32(),f.readu32(),f.readu32()
+            f.padc(4)
+            hd = f.readc(hl)
+            d = f.readc(dl)
+            f.close()
+            asrt(crc_hash(hd,'xxh32_rblx') == hh)
+            asrt(crc_hash(d,'xxh32_rblx') == dh)
+
+            writefile(o + '/$header.txt',hd)
+            writefile(o + '/$info.txt',f'URL: {url}\nStatus: {stat}\n')
+            if url: fn = url.split('?',1)[0].rstrip('/').rsplit('/',1)[-1]
+            else: fn = f'data.{guess_ext(d)}'
+            writefile(o + '/' + fn,d)
+            return
 
     return 1
 

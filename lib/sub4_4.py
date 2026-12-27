@@ -895,7 +895,7 @@ def extract4_4(inp:str,out:str,t:str) -> bool:
             if fs: return
         case 'Neox Package':
             CAL = (0,'zlib','lz4','zstd')
-            EAL = ('none','xor','rc4','aes','cxor')
+            EAL = ('none','xor','rc4','aes_cbc','cxor')
             HAL = (0,0,'murmur3_32')
 
             db.try_custom()

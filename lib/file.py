@@ -861,6 +861,7 @@ def decompress(i:bytes,algo:str,**kwargs) -> bytes:
                     recl = int.from_bytes(i[4:6],'big')
                 if kwargs.get('text'): kwargs['usize'] += kwargs['usize'] // recl
             return uxx().decompress_terse(i,**kwargs)
+        case 'cmpsc': return uxx().decompress_cmpsc(i,kwargs['usize'])
 
         case 'lzma'|'lzma_alone':
             import lzma
@@ -927,6 +928,15 @@ def decompress(i:bytes,algo:str,**kwargs) -> bytes:
             import pyppmd
             flg = int.from_bytes(i[:2],'little')
             return pyppmd.Ppmd8Decoder((flg & 0xF) + 1,(((flg >> 4) & 0xFF) + 1) << 20,(flg >> 12) & 0xF).decode(i[2:])
+        case 'tamp':
+            import tamp
+            dct = kwargs.get('dict')
+            if not dct is None:
+                if type(dct) == bytes:
+                    dct = bytearray(dct)
+                    dct = tamp.initialize_dictionary(dct,kwargs.get('seed'),kwargs.get('literal',8))
+                else: asrt(type(dct) == bytearray)
+            return tamp.decompress(i,dictionary=dct)
 
         case 'lzo'|'lzo1'|'lzo1a'|'lzo1b'|'lzo1c'|'lzo1f'|'lzo1x'|'lzo1y'|'lzo1z'|'lzo2a':
             if 'db' in kwargs: kwargs['db'].get('lzo')

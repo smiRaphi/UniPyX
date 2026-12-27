@@ -1,7 +1,7 @@
 [//]: <> (Empty extensions are written as ` `, NOTE: " "/U+2004 has to be used around it, otherwise it's gonna stick to the text.)
 [//]: <> (Checkboxes in tables can be created like this: `<ul><li>[x] </li></ul>`, has to have a | in front, even in the first column.)
 
-# Supported Formats: 1109
+# Supported Formats: 1110
 
 ## "Common" Archives/Compressors/Encodings (148)
 Name | Extension(s) | Extractor(s) | Comment
@@ -385,7 +385,7 @@ XPACK/LZCOM | .exe .com | [CUP386](https://github.com/Sembiance/dexvert/tree/mas
 Z-Code | ??? | [txd](https://mirror.ifarchive.org/if-archive/infocom/tools/ztools/) |
 [zexe](https://github.com/philtems/exepack) | .exe ` ` .elf | Custom |
 
-## Various (605)Milestone MIX
+## Various (606)
 Name | Extension(s) | Extractor(s) | Comment
 ---- | ------------ | ------------ | -------
 -8 SysFile | .bin | Custom |
@@ -842,6 +842,7 @@ Retro Engine RSDKv4 | .rsdk | Custom |
 Retro Engine RSDKv5 | .rsdk | Custom |
 RetroStudio PAK | .pak | [PakTool](https://www.dropbox.com/scl/fi/exp8xazcfiqlmf7zk7s9g/PakTool.rar?rlkey=w23jpu9a66j6ws13d95jkjc3a&e=1&dl=0)(src?) |
 Reverse Computer Screen | .rcs | [RCS](https://github.com/einar-saukas/RCS) |
+Roblox Cache | ` ` | Custom |
 Roblox Flag Cache | .cache | Custom |
 Robots BIN+000 | .bin+.000 | Custom |
 ROFS Volume | .cvm | [cvm_tool](https://github.com/mchubby/RE-games-attic/tree/master/sega-nextech/cvm_tool%20%5Broxfan%5D) -> ISO |
@@ -1153,14 +1154,14 @@ Zzip | .zzip | [zzip](https://web.archive.org/web/20160530091207/http://archives
 | <ul><li>[x] </li></ul> | Comp. | BZip2 | type = 11 |
 | <ul><li>[x] </li></ul> | Comp. | LZMA | type = 14, special zip version |
 | <ul><li>[x] </li></ul> | Comp. | Oodle | type = 15, unofficial, used by "New World: Aeternum" |
-| <ul><li>[ ] </li></ul> | Comp. | CMPSC | type = 16, IBM, never seen | https://github.com/Fish-Git/cmpsctst
+| <ul><li>[x] </li></ul> | Comp. | CMPSC | type = 16, IBM, never seen in the wild | tested with output of https://github.com/johnsonjh/infozip-av
 | <ul><li>[x] </li></ul> | Comp. | TERSE | type = 18, IBM, never seen, untested | https://github.com/openmainframeproject/tersedecompress/tree/master/cpp/src
 | <ul><li>[x] </li></ul> | Comp. | Xceed BWT | type = 18, unofficial, stripped bzip2 | https://xceed.com/documentation/xceed-zip-for-activex/BWT.html
 | <ul><li>[ ] </li></ul> | Comp. | LZ77Z | type = 19, IBM, never seen |
 | <ul><li>[x] </li></ul> | Comp. | ZSTD | type = 20, deprecated |
 | <ul><li>[x] </li></ul> | Comp. | LPAQ8 | type = 20, unofficial | https://code.google.com/archive/p/paqzip/
 | <ul><li>[x] </li></ul> | Enc.  | Forza Encrypted | type = 22, unofficial, used by Forza games |
-| <ul><li>[x] </li></ul> | Comp. | Reference | type = 92, WinZip, basically a symlink |
+| <ul><li>[x] </li></ul> | Comp. | Reference | type = 92, unofficial, WinZip |
 | <ul><li>[x] </li></ul> | Comp. | ZSTD | type = 93 |
 | <ul><li>[x] </li></ul> | Comp. | PackMP3 | type = 94, WinZip |
 | <ul><li>[x] </li></ul> | Comp. | LZ4 | type = 94, unofficial, OTEr ZIP | https://github.com/trufae/otezip
@@ -1169,9 +1170,10 @@ Zzip | .zzip | [zzip](https://web.archive.org/web/20160530091207/http://archives
 | <ul><li>[x] </li></ul> | Comp. | WavPack | type = 97, WinZip |
 | <ul><li>[x] </li></ul> | Comp. | Brotli | type = 97, unofficial, OTEr ZIP | https://github.com/trufae/otezip
 | <ul><li>[x] </li></ul> | Comp. | PPMD8 | type = 98 |
-| <ul><li>[x] </li></ul> | Enc.  | AES | type = 99 |
+| <ul><li>[x] </li></ul> | Enc.  | AES | type = 99, WinZip |
 | <ul><li>[x] </li></ul> | Comp. | LZFSE | type = 99, unofficial, Apple |
 | <ul><li>[x] </li></ul> | Comp. | LZFSE | type = 100, unofficial, OTEr ZIP | https://github.com/trufae/otezip
+| <ul><li>[x] </li></ul> | Comp. | TAMP | type = 0x7A6C, unofficial, Xtro-ZIP | https://github.com/johnsonjh/infozip-av
 | <ul><li>[x] </li></ul> | Bun. Comp. | None | type = 0, Bundle | https://github.com/r-lyeh-archived/bundle
 | <ul><li>[ ] </li></ul> | Bun. Comp. | Shoco | type = 1, Bundle | https://github.com/r-lyeh-archived/bundle
 | <ul><li>[ ] </li></ul> | Bun. Comp. | LZ4F | type = 2, Bundle | https://github.com/r-lyeh-archived/bundle
@@ -1213,6 +1215,8 @@ Zzip | .zzip | [zzip](https://web.archive.org/web/20160530091207/http://archives
 | <ul><li>[x] </li></ul> | SES   | Blowfish | type = 0x6720, untested |
 | <ul><li>[x] </li></ul> | SES   | Twofish | type = 0x6721, untested |
 | <ul><li>[ ] </li></ul> | SES   | RC4 | type = 0x6801 |
+| <ul><li>[x] </li></ul> | WzAES | AES-CTR | AE-1/2 |
+| <ul><li>[ ] </li></ul> | WzAES | AES-GCM | AE-3 |
 | <ul><li>[x] </li></ul> | Meta  | UTF8 filenames | flag = 0x800 |
 | <ul><li>[x] </li></ul> | Meta  | detect UTF8 filenames | flag = * |
 | <ul><li>[x] </li></ul> | Meta  | CP437 filenames | flag != 0x800 |
@@ -1220,14 +1224,15 @@ Zzip | .zzip | [zzip](https://web.archive.org/web/20160530091207/http://archives
 | <ul><li>[x] </li></ul> | Meta  | InfoZIP Symlink | xa >> 28 == 0xA |
 | <ul><li>[x] </li></ul> | Meta  | 7-Zip Symlink | cos == 0, xa & 0x400 |
 | <ul><li>[x] </li></ul> | CRC   | CRC32 IEEE | crc32 != 0 |
+| <ul><li>[x] </li></ul> | CRC   | MD5 | FWKCS |
 | <ul><li>[x] </li></ul> | CRC   | MD5 | minizip |
 | <ul><li>[x] </li></ul> | CRC   | SHA1 | minizip |
 | <ul><li>[x] </li></ul> | CRC   | SHA256 | minizip |
 | | #Comment# | | tag = big endian |
 | <ul><li>[x] </li></ul> | Extra | Empty | tag = 0 |
 | <ul><li>[x] </li></ul> | Extra | Zip64 | tag = 1 |
-| <ul><li>[x] </li></ul> | Extra | AV Info | tag = 7, some sort of signature, get's dumped raw |
-| <ul><li>[x] </li></ul> | Extra | OS/2 | tag = 9, get's decompressed, verified and dumped raw |
+| <ul><li>[x] </li></ul> | Extra | AV Info | tag = 7, get's decrypted, verified & dumped |
+| <ul><li>[x] </li></ul> | Extra | OS/2 | tag = 9, get's decompressed, verified & dumped raw |
 | <ul><li>[x] </li></ul> | Extra | NTFS | tag = 10, timestamps |
 | <ul><li>[x] </li></ul> | Extra | OpenVMS | tag = 12, timestamps & directory attribute |
 | <ul><li>[x] </li></ul> | Extra | AE-x | tag = 0x199, AES encryption |

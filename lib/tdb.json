@@ -28,7 +28,8 @@
         "torrentzip compressed archive",
         "java archive",
         "java archive data (jar)",
-        "adobe integrated runtime"
+        "adobe integrated runtime",
+        "pkzip self-extracting 16bit dos executable"
     ],
     "LHARC":[
         "lharc/lzark compressed archive (generic)",
@@ -1825,5 +1826,8 @@
     ],
     "FATX":[
         "fatx filesystem data"
+    ],
+    "Roblox Cache":[
+        "roblox cache wrapper (v2)"
     ]
 }

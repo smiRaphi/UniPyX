@@ -49,11 +49,12 @@ if __name__ == '__main__':
                 else:
                     pn.append(x)
                     pl.append(y['pip'])
-        print('Downloading:')
-        print(', '.join(pn))
-        pip(*pl,error=True)
-        t = int(time())
-        for n in pn: db.udb[n] = t
+        if pl:
+            print('Downloading:')
+            print(', '.join(pn))
+            pip(*pl,error=True)
+            t = int(time())
+            for n in pn: db.udb[n] = t
 
         for x in dl: db.pip(x)
         db.save()

@@ -2096,7 +2096,7 @@ def _Nintendo(db):
         return nca
     def dump_nca(i:str,o:str,title_key:bytes=None):
         f = File(i,endian='<')
-        nca = Nintendo(db).parse_nca(f,title_key=title_key)
+        nca = parse_nca(f,title_key=title_key)
         v = nca.version
 
         writefile(o + '/$nca_header.dec',nca.data())

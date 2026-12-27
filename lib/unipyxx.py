@@ -28,12 +28,33 @@ sszt = ctypes.c_ssize_t
 void = ctypes.c_void_p
 voidp = ctypes.POINTER(ctypes.c_void_p)
 P = ctypes.POINTER
+class u128(ctypes.Structure):
+    _fields_ = [('l',u64),('h',u64)]
+
+    def __init__(self,v=0):
+        if isinstance(v,u128):
+            l,h = v.l,v.h
+        elif isinstance(v,int):
+            if not v <= v <= 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF:
+                raise OverflowError(f'u128 out of range: {v}')
+            l = v & 0xFFFFFFFFFFFFFFFF
+            h = v >> 64
+        else: raise TypeError(f'Invalid u128 input type: {type(v).__name__}')
+        super().__init__(l=l,h=h)
+
+    @classmethod
+    def from_param(cls,v):
+        if isinstance(v,cls): return v
+        return cls(v)
+    def to_int(self) -> int: return (self.h << 64) | self.l
 class h128(ctypes.Structure):
     _fields_ = [('d',u32 * 4)]
 class h160(ctypes.Structure):
     _fields_ = [('d',u32 * 5)]
 class h256(ctypes.Structure):
     _fields_ = [('d',u32 * 8)]
+class h384(ctypes.Structure):
+    _fields_ = [('d',u32 * 12)]
 class h512(ctypes.Structure):
     _fields_ = [('d',u32 * 16)]
 
@@ -151,8 +172,9 @@ class X:
             ('decrypt_crolr', (P(u8),szt,P(u8),szt),void,0),
             ('decrypt_xor',   (P(u8),szt,P(u8),szt),void,2),
             ('decrypt_rxor',  (P(u8),szt,u8),       void,0),
-            ('decrypt_cxor',  (P(u8),szt,P(u8),szt),void,0),
+            ('decrypt_cxor',  (P(u8),szt,P(u8),szt,szt),void,0),
             ('decrypt_cxori', (P(u8),szt,P(u8),szt,szt),void,0),
+            ('decrypt_cxors', (P(u8),szt,P(u8),szt,szt),void,0),
             ('decrypt_cxorm', (P(u8),szt,P(u8),szt,szt),void,0),
             ('decrypt_dxor',  (P(u8),szt,P(u8),szt,P(u8),szt),void,0),
             ('decrypt_rlcg',  (P(u8),szt,u8,u8),    void,0),
@@ -201,6 +223,8 @@ class X:
             ('hash_fnv1a_64',(P(u8),szt,u64,u64),u64,0),
             ('hash_fnv1_32',(P(u8),szt,u32,u32),u32,0),
             ('hash_fnv1a_32',(P(u8),szt,u32,u32),u32,0),
+            ('hash_fnv1_128',(P(u8),szt,u128,u128),u128,0),
+            ('hash_fnv1a_128',(P(u8),szt,u128,u128),u128,0),
             ('hash_prng32',(P(u8),szt,u32,u32,u32),u32,0),
             ('hash_prng64',(P(u8),szt,u64,u64,u64),u64,0),
             ('hash_sdbm',(P(u8),szt,u32,u32),u32,0),
@@ -222,6 +246,10 @@ class X:
             ('hash_tinysimple',(P(u8),szt,u32),u32,0),
             ('hash_lookup2',(P(u8),szt,u32),u32,5),
             ('hash_lookup3',(P(u8),szt,u64),u64,5),
+            ('hash_pkav_seed',(u32,),u8,0),
+            ('hash_sum_rotl',(P(u8),szt),u64,4),
+            ('hash_sum_rotr',(P(u8),szt),u64,4),
+            ('hash_xor8',(P(u8),szt,u8),u8,5),
             ('hash_dha256',(P(u8),szt),h256,6),
             ('hash_fork256',(P(u8),szt),h256,6),
             ('hash_echo',(P(u8),szt,u16),h512,7),
@@ -231,6 +259,17 @@ class X:
             ('hash_haval',(P(u8),szt,u16,u8,u8),h256,0),
             ('hash_panama',(P(u8),szt),h256,6),
             ('hash_sha256nso',(P(u8),szt),h256,6),
+            ('hash_lsh256',(P(u8),szt,u16),h256,7),
+            ('hash_lsh512',(P(u8),szt,u16),h512,7),
+            ('hash_luffa',(P(u8),szt,u16),h512,7),
+            ('hash_cubehash',(P(u8),szt,u16),h512,7),
+            ('hash_shavite256',(P(u8),szt,u16),h256,7),
+            ('hash_shavite512',(P(u8),szt,u16),h512,7),
+            ('hash_simd256',(P(u8),szt,u16),h256,7),
+            ('hash_simd512',(P(u8),szt,u16),h512,7),
+            ('hash_radiogatun32',(P(u8),szt),h256,6),
+            ('hash_radiogatun64',(P(u8),szt),h256,6),
+            ('hash_jh',(P(u8),szt,u16),h512,7),
             ('derive_protectit2',(P(u8),),void,0),
             ('mac_cmac_tfit',(P(u8),szt,P(u8),P(u8),P(u8),P(u8)),void,0),
             ('hash_crc_init',(P(u8),u32,u64,s8),s8,0),
@@ -267,6 +306,10 @@ class X:
             ('decompress_zstd',(P(u8),szt,P(P(u8)),szt,P(u8),szt),sszt,0),
             ('decompress_winzip_jpeg',(P(u8),szt,P(u8),sszt),sszt,1),
             ('decompress_terse',(P(u8),szt,P(u8),sszt,s8),sszt,0),
+            ('decompress_cmpsc',(P(u8),szt,P(u8),sszt),sszt,1),
+            ('hash_komihash',(P(u8),szt,u64),u64,5),
+            ('hash_polymur_seed',(P(u8),szt,u64,u64),u64,0),
+            ('hash_polymur_seeds',(P(u8),szt,u64,u64,u64),u64,0),
 
             ('free_exp',(voidp,),void,0),
         ):
@@ -308,6 +351,9 @@ class X:
     def decompress_cc3(src:bytes,usize:int) -> bytes: ...
     def decompress_aplib(src:bytes,usize:int) -> bytes: ...
     def decompress_webfoot(src:bytes,usize:int) -> bytes: ...
+    def decompress_lpaq8(src:bytes,usize:int) -> bytes: ...
+    def decompress_winzip_jpeg(src:bytes,usize:int) -> bytes: ...
+    def decompress_cmpsc(src:bytes,usize:int) -> bytes: ...
 
     def decompress_blz_raw(self,src:bytes,usize:int) -> bytes:
         i = (u8 * len(src)).from_buffer_copy(src)
@@ -554,15 +600,19 @@ class X:
         self.dll.decrypt_crolr(b,len(src),k,len(key))
         return bytes(b)
     def decrypt_cxor(self,src:bytes,key:bytes,iv:int=0) -> bytes:
-        if iv: key = bytes((x + iv) & 0xFF for x in key)
         b = (u8 * len(src)).from_buffer_copy(src)
         k = (u8 * len(key)).from_buffer_copy(key)
-        self.dll.decrypt_cxor(b,len(src),k,len(key))
+        self.dll.decrypt_cxor(b,len(src),k,len(key),iv)
         return bytes(b)
     def decrypt_cxori(self,src:bytes,key:bytes,iv:int=0) -> bytes:
         b = (u8 * len(src)).from_buffer_copy(src)
         k = (u8 * len(key)).from_buffer_copy(key)
         self.dll.decrypt_cxori(b,len(src),k,len(key),iv)
+        return bytes(b)
+    def decrypt_cxors(self,src:bytes,key:bytes,iv:int=0) -> bytes:
+        b = (u8 * len(src)).from_buffer_copy(src)
+        k = (u8 * len(key)).from_buffer_copy(key)
+        self.dll.decrypt_cxors(b,len(src),k,len(key),iv)
         return bytes(b)
     def decrypt_cxorm(self,src:bytes,key:bytes,iv:int=0) -> bytes:
         b = (u8 * len(src)).from_buffer_copy(src)
@@ -741,6 +791,7 @@ class X:
     def hash_murmur2_64A_be(self,src:bytes,init:int) -> int: ...
     def hash_murmur2_64B_le(self,src:bytes,init:int) -> int: ...
     def hash_murmur2_64B_be(self,src:bytes,init:int) -> int: ...
+    def hash_komihash(self,src:bytes,init:int) -> int: ...
     def hash_tarzan(self,src:bytes) -> int: ...
     def hash_luas(self,src:bytes) -> int: ...
     def hash_sysvsum(self,src:bytes) -> int: ...
@@ -750,6 +801,9 @@ class X:
     def hash_dek(self,src:bytes) -> int: ...
     def hash_lookup2(self,src:bytes,init:int) -> int: ...
     def hash_lookup3(self,src:bytes,init:int) -> int: ...
+    def hash_sum_rotl(self,src:bytes) -> int: ...
+    def hash_sum_rotr(self,src:bytes) -> int: ...
+    def hash_xor8(self,src:bytes,init:int) -> int: ...
     def hash_dha256(self,src:bytes) -> bytes: ...
     def hash_fork256(self,src:bytes) -> bytes: ...
     def hash_echo(self,src:bytes,bits:int) -> bytes: ...
@@ -757,6 +811,17 @@ class X:
     def hash_has160(self,src:bytes) -> bytes: ...
     def hash_panama(self,src:bytes) -> bytes: ...
     def hash_sha256nso(self,src:bytes) -> bytes: ...
+    def hash_lsh256(self,src:bytes,bits:int) -> bytes: ...
+    def hash_lsh512(self,src:bytes,bits:int) -> bytes: ...
+    def hash_luffa(self,src:bytes,bits:int) -> bytes: ...
+    def hash_cubehash(self,src:bytes,bits:int) -> bytes: ...
+    def hash_shavite256(self,src:bytes,bits:int) -> bytes: ...
+    def hash_shavite512(self,src:bytes,bits:int) -> bytes: ...
+    def hash_simd256(self,src:bytes,bits:int) -> bytes: ...
+    def hash_simd512(self,src:bytes,bits:int) -> bytes: ...
+    def hash_radiogatun32(self,src:bytes) -> bytes: ...
+    def hash_radiogatun64(self,src:bytes) -> bytes: ...
+    def hash_jh(self,src:bytes,bits:int) -> bytes: ...
 
     def hash_empire_magic(self,src:bytes,end:bool=False) -> int:
         b = (u8 * len(src)).from_buffer_copy(src)
@@ -765,18 +830,24 @@ class X:
         src += bytes(-len(src) % 4)
         b = (u32 * (len(src) // 4)).from_buffer_copy(src)
         return self.dll.hash_westwood(b,len(src) // 4)
-    def hash_fnv1_64(self,src:bytes,init:int=0xCBF29CE484222645,prime:int=0x100000001B3) -> int:
-        b = (u8 * len(src)).from_buffer_copy(src)
-        return self.dll.hash_fnv1_64(b,len(src),init,prime)
-    def hash_fnv1a_64(self,src:bytes,init:int=0xCBF29CE484222645,prime:int=0x100000001B3) -> int:
-        b = (u8 * len(src)).from_buffer_copy(src)
-        return self.dll.hash_fnv1a_64(b,len(src),init,prime)
     def hash_fnv1_32(self,src:bytes,init:int=0x811C9DC5,prime:int=0x1000193) -> int:
         b = (u8 * len(src)).from_buffer_copy(src)
         return self.dll.hash_fnv1_32(b,len(src),init,prime)
     def hash_fnv1a_32(self,src:bytes,init:int=0x811C9DC5,prime:int=0x1000193) -> int:
         b = (u8 * len(src)).from_buffer_copy(src)
         return self.dll.hash_fnv1a_32(b,len(src),init,prime)
+    def hash_fnv1_64(self,src:bytes,init:int=0xCBF29CE484222645,prime:int=0x100000001B3) -> int:
+        b = (u8 * len(src)).from_buffer_copy(src)
+        return self.dll.hash_fnv1_64(b,len(src),init,prime)
+    def hash_fnv1a_64(self,src:bytes,init:int=0xCBF29CE484222645,prime:int=0x100000001B3) -> int:
+        b = (u8 * len(src)).from_buffer_copy(src)
+        return self.dll.hash_fnv1a_64(b,len(src),init,prime)
+    def hash_fnv1_128(self,src:bytes,init:int=0x6C62272E07BB014262B821756295C58D,prime:int=0x0000000001000000000000000000013b) -> int:
+        b = (u8 * len(src)).from_buffer_copy(src)
+        return self.dll.hash_fnv1_128(b,len(src),init,prime).to_int()
+    def hash_fnv1a_128(self,src:bytes,init:int=0x6C62272E07BB014262B821756295C58D,prime:int=0x0000000001000000000000000000013b) -> int:
+        b = (u8 * len(src)).from_buffer_copy(src)
+        return self.dll.hash_fnv1a_128(b,len(src),init,prime).to_int()
     def hash_sdbm(self,src:bytes,init:int=0,seed:int=0x1003F) -> int:
         b = (u8 * len(src)).from_buffer_copy(src)
         return self.dll.hash_sdbm(b,len(src),init,seed)
@@ -795,7 +866,14 @@ class X:
     def hash_tinysimple(self,src:bytes,init:int=9) -> int:
         b = (u8 * len(src)).from_buffer_copy(src)
         return self.dll.hash_tinysimple(b,len(src),init)
-    def hash_esch(self,src:bytes,digtl:int,statl:int,ratel:int,bigc:int,slic:int):
+    def hash_pkav_seed(self,src:int) -> int:
+        return self.dll.hash_pkav_seed(src)
+    def hash_polymur(self,src:bytes,key:int=None,seed:int=0,tweak:int=0) -> int:
+        b = (u8 * len(src)).from_buffer_copy(src)
+        if key is None:
+            return self.dll.hash_polymur_seed(b,len(src),seed,tweak)
+        return self.dll.hash_polymur_seed(b,len(src),key,seed,tweak)
+    def hash_esch(self,src:bytes,digtl:int,statl:int,ratel:int,bigc:int,slic:int) -> bytes:
         b = (u8 * len(src)).from_buffer_copy(src)
         return bytes(self.dll.hash_esch(b,len(src),digtl,statl,ratel,bigc,slic))[:digtl // 8]
     def hash_haval(self,src:bytes,bits:int,rounds:int=3,version:int=1) -> bytes:

@@ -129,9 +129,9 @@
         }],
         "ts":1789336800
     },
-    "Cryptodome":{
-        "pip":"pycryptodomex",
-        "ts":1747495327
+    "Crypto":{
+        "pip":"pycryptodome",
+        "ts":1797157888
     },
     "cryptography":{
         "pip":"cryptography",
@@ -5830,7 +5830,7 @@
         "ts":1782144106
     },
     "blake":{
-        "pip":"http://www.seanet.com/~bugbee/crypto/blake/blake.py",
+        "pip":"https://github.com/basicswap/basicswap/raw/ba9db2e55f6a409ef571fa3f7b10481e51039fd7/basicswap/contrib/blake256/blake256.py",
         "dl":"blake.py"
     },
     "xmi":{
@@ -5863,6 +5863,35 @@
     "zbic":{
         "pip":"git+https://github.com/kinnay/zbic.git",
         "ts":1786631367
+    },
+    "tamp":{
+        "pip":"tamp"
+    },
+    "whirlpool":{
+        "pip":"Whirlpool"
+    },
+    "tigerhash":{
+        "pip":"tigerhash",
+        "ts":1797595711
+    },
+    "farmhash":{
+        "pip":"cityhash"
+    },
+    "cityhash":{
+        "pip":"cityhash"
+    },
+    "cityhashcrc":{
+        "pip":"cityhash",
+        "$":"doesn't seem to wanna build :c, needed for 256bit variant (requires SSE 4.1 which I have)"
+    },
+    "metrohash":{
+        "pip":"metrohash"
+    },
+    "highwayhash":{
+        "pip":"highwayhash-cffi"
+    },
+    "gxhash":{
+        "pip":"gxhash"
     },
     "peunlck":{
         "p":"peunlck.exe",

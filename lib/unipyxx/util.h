@@ -2,6 +2,10 @@
 #include <stdint.h>
 #include <stdarg.h>
 
+#if defined(_MSC_VER)
+    #include <intrin.h>
+#endif
+
 #ifdef _WIN32
     #define EXPORT __declspec(dllexport)
 #else
@@ -30,17 +34,65 @@ typedef struct {
     uint64_t h;
 } uint128_t;
 static inline uint128_t uint128(uint64_t l, uint64_t h) { return (uint128_t){l, h}; }
-static inline void uint128_cpy(uint128_t *restrict a, uint128_t *restrict b) { a->l = b->l; a->h = b->h; }
-static inline void uint128_add(uint128_t *restrict a, uint64_t b) {
+static inline uint128_t uint128_cpy(uint128_t a) { return (uint128_t){a.l, a.h}; }
+static inline uint32_t uint128_32(uint128_t a, const uint8_t i) {
+    if (i == 3) return a.h >> 32;
+    if (i == 2) return a.h & 0xFFFFFFFF;
+    if (i == 1) return a.l >> 32;
+    return a.l & 0xFFFFFFFF;
+}
+static inline uint128_t uint128_add(uint128_t a, uint64_t b) {
+    a.l += b;
+    if (a.l < b) a.h++;
+    return a;
+}
+static inline void uint128_addp(uint128_t *restrict a, uint64_t b) {
     a->l += b;
     if (a->l < b) a->h++;
 }
-static inline uint32_t uint128_32(uint128_t *restrict a, const uint8_t i) {
-    if (i == 3) return a->h >> 32;
-    if (i == 2) return a->h & 0xFFFFFFFF;
-    if (i == 1) return a->l >> 32;
-    return a->l & 0xFFFFFFFF;
+static inline void mul64_128(uint64_t a, uint64_t b, uint64_t *restrict l, uint64_t *restrict h) {
+#if defined(__SIZEOF_INT128__)
+    __uint128_t p = (__uint128_t)a * (__uint128_t)b;
+    *l = (uint64_t)p;
+    *h = (uint64_t)(p >> 64);
+#elif defined(_MSC_VER) && defined(_M_X64)
+    *l = _umul128(a, b, h);
+#elif defined(_MSC_VER) && defined(_M_ARM64)
+    *l = a * b;
+    *h = __umulh(a, b);
+#else
+    uint64_t a0 = (uint32_t)a, a1 = a >> 32;
+    uint64_t b0 = (uint32_t)b, b1 = b >> 32;
+
+    uint64_t p00 = a0 * b0;
+    uint64_t p01 = a0 * b1;
+    uint64_t p10 = a1 * b0;
+    uint64_t p11 = a1 * b1;
+
+    uint64_t m = (p00 >> 32) + (uint32_t)p01 + (uint32_t)p10;
+    *l = (m << 32) | (uint32_t)p00;
+    *h = p11 + (p01 >> 32) + (p10 >> 32) + (m >> 32);
+#endif
 }
+static inline uint128_t uint128_mul1(uint128_t a, uint128_t b) {
+    uint64_t ll,lh;
+    mul64_128(a.l, b.l, &ll, &lh);
+    uint64_t c = a.h * b.l + a.l * b.h;
+    return uint128(ll, lh + c);
+}
+static inline uint128_t uint128_xor(uint128_t a, uint64_t b) {
+    return uint128(a.l ^ b, a.h);
+}
+
+typedef uint8_t u8;
+typedef uint16_t u16;
+typedef uint32_t u32;
+typedef uint64_t u64;
+typedef uint128_t u128;
+typedef int8_t s8;
+typedef int16_t s16;
+typedef int32_t s32;
+typedef int64_t s64;
 
 #define CONCAT(a,b) a##b
 #define CONCATX(a,b) CONCAT(a,b)
@@ -102,6 +154,8 @@ static inline uint16_t ROT16R(uint16_t x, const uint8_t r) { return ROTATER(x, 1
 static inline uint16_t ROT16L(uint16_t x, const uint8_t r) { return ROTATEL(x, 16, r); }
 static inline uint32_t ROT32R(uint32_t x, const uint8_t r) { return ROTATER(x, 32, r); }
 static inline uint32_t ROT32L(uint32_t x, const uint8_t r) { return ROTATEL(x, 32, r); }
+static inline uint64_t ROT64R(uint64_t x, const uint8_t r) { return ROTATER(x, 64, r); }
+static inline uint64_t ROT64L(uint64_t x, const uint8_t r) { return ROTATEL(x, 64, r); }
 
 static inline uint32_t SIGNEXT32(uint32_t x) {
     if      (x & 0x00000080) x |= 0xFFFFFF00;
@@ -134,10 +188,8 @@ static inline uint32_t HIMUL64(uint32_t a, uint32_t b) {
     return ((uint64_t)a) * ((uint64_t)b) >> 32;
 }
 static inline void DBLGF(uint8_t *src, uint8_t *dst) {
-    uint8_t a = 0;
-    if (src[0] & 0x80) a = 0x87;
-    dst[15] = a ^ (src[15] << 1);
-    for (int i=14;i >= 0;i--)
+    dst[15] = ((src[0] & 0x80) ? 0x87 : 0) ^ (src[15] << 1);
+    for (uint8_t i=14;i >= 0;i--)
         dst[i] = (src[i + 1] >> 7) | (src[i] << 1);
 }
 
@@ -147,6 +199,10 @@ static inline uint64_t SUMB(const uint8_t *restrict src, const size_t size) {
     return sum;
 }
 
+#define read16 read16le
+#define read24 read24le
+#define read32 read32le
+#define read64 read64le
 static inline uint16_t read16le(const uint8_t *restrict ptr) {
     if ((intptr_t)ptr & 1 == 0) return SWAPLE16(*(const uint16_t *)ptr);
     return ptr[0] | (ptr[1] << 8);
@@ -176,6 +232,86 @@ static inline uint64_t read64le(const uint8_t *restrict ptr) {
 static inline uint64_t read64be(const uint8_t *restrict ptr) {
     if ((intptr_t)ptr & 7 == 0) return SWAPBE64(*(const uint64_t *)ptr);
     return ptr[7] | (ptr[6] << 8) | (ptr[5] << 16) | ((uint64_t)ptr[4] << 24) | ((uint64_t)ptr[3] << 32) | ((uint64_t)ptr[2] << 40) | ((uint64_t)ptr[1] << 48) | ((uint64_t)ptr[0] << 56);
+}
+#define write16 write16le
+#define write24 write24le
+#define write32 write32le
+#define write64 write64le
+static inline uint16_t write16le(uint16_t v, uint8_t *restrict ptr) {
+    if ((intptr_t)ptr & 1 == 0) *(uint16_t *)ptr = SWAPLE16(v);
+    else {
+        ptr[0] = v & 0xFF;
+        ptr[1] = v >> 8;
+    }
+    return v;
+}
+static inline uint16_t write16be(uint16_t v, uint8_t *restrict ptr) {
+    if ((intptr_t)ptr & 1 == 0) *(uint16_t *)ptr = SWAPBE16(v);
+    else {
+        ptr[0] = v >> 8;
+        ptr[1] = v & 0xFF;
+    }
+    return v;
+}
+static inline uint32_t write24le(uint32_t v, uint8_t *restrict ptr) {
+    ptr[0] = v & 0xFF;
+    ptr[1] = (uint8_t)(v >> 8);
+    ptr[2] = (uint8_t)(v >> 16);
+    return v;
+}
+static inline uint32_t write24be(uint32_t v, uint8_t *restrict ptr) {
+    ptr[0] = (uint8_t)(v >> 16);
+    ptr[1] = (uint8_t)(v >> 8);
+    ptr[2] = v & 0xFF;
+    return v;
+}
+static inline uint32_t write32le(uint32_t v, uint8_t *restrict ptr) {
+    if ((intptr_t)ptr & 3 == 0) *(uint32_t *)ptr = SWAPLE32(v);
+    else {
+        ptr[0] = v & 0xFF;
+        ptr[1] = (uint8_t)(v >> 8);
+        ptr[2] = (uint8_t)(v >> 16);
+        ptr[3] = v >> 24;
+    }
+    return v;
+}
+static inline uint32_t write32be(uint32_t v, uint8_t *restrict ptr) {
+    if ((intptr_t)ptr & 3 == 0) *(uint32_t *)ptr = SWAPBE32(v);
+    else {
+        ptr[0] = v >> 24;
+        ptr[1] = (uint8_t)(v >> 16);
+        ptr[2] = (uint8_t)(v >> 8);
+        ptr[3] = v & 0xFF;
+    }
+    return v;
+}
+static inline uint64_t write64le(uint64_t v, uint8_t *restrict ptr) {
+    if ((intptr_t)ptr & 7 == 0) *(uint64_t *)ptr = SWAPLE64(v);
+    else {
+        ptr[0] = v & 0xFF;
+        ptr[1] = (uint8_t)(v >> 8);
+        ptr[2] = (uint8_t)(v >> 16);
+        ptr[3] = (uint8_t)(v >> 24);
+        ptr[4] = (uint8_t)(v >> 32);
+        ptr[5] = (uint8_t)(v >> 40);
+        ptr[6] = (uint8_t)(v >> 48);
+        ptr[7] = v >> 56;
+    }
+    return v;
+}
+static inline uint64_t write64be(uint64_t v, uint8_t *restrict ptr) {
+    if ((intptr_t)ptr & 7 == 0) *(uint64_t *)ptr = SWAPBE64(v);
+    else {
+        ptr[0] = v >> 56;
+        ptr[1] = (uint8_t)(v >> 48);
+        ptr[2] = (uint8_t)(v >> 40);
+        ptr[3] = (uint8_t)(v >> 32);
+        ptr[4] = (uint8_t)(v >> 24);
+        ptr[5] = (uint8_t)(v >> 16);
+        ptr[6] = (uint8_t)(v >> 8);
+        ptr[7] = v & 0xFF;
+    }
+    return v;
 }
 
 typedef struct {

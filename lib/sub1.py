@@ -476,6 +476,7 @@ def extract1(inp:str,out:str,t:str) -> bool:
                     FRZK = PyOBinX.dl('forza_keys',db)
 
                 mts,mdt = f.readu16(),f.readu16()
+                fe['_mtd'] = mts | (mdt << 16)
                 if not trrntzip:
                     try: fe['ts']['m'] = unix2filetime(dos2unix(mts,mdt))
                     except ValueError: pass
@@ -517,6 +518,38 @@ def extract1(inp:str,out:str,t:str) -> bool:
                 if f.peek(4) != PK34:
                     print(f'WARNING: 1st zip entry missing ({fs[0]["n"]})')
                     fs.pop(0)
+
+            if any('avinf' in fe for fe in fs):
+                acc = 0
+                av = None
+                avv = 0
+                for fe in fs:
+                    if fe['ia'] & 6:
+                        asrt(avv in {0,2})
+                        avv = 2
+                        acc += fe['crc']
+                        if fe['ia'] & 4: acc += fe['xa']
+                        else: acc += fe['_mtd']
+                        acc &= 0xFFFFFFFF
+                    elif fe['cos'] == 0 and fe['xv'] & 0xFF < 62 and fe['fl'] & 0x2000:
+                        asrt(avv in {0,1})
+                        avv = 1
+                        acc += fe['crc']
+                        acc += fe['_mtd']
+                        acc &= 0xFFFFFFFF
+
+                    if 'avinf' in fe:
+                        asrt(av is None)
+                        av = fe.pop('avinf')
+                asrt(len(av) >= 14)
+                av = decrypt(av,'pkav',acc,(0,0x12,0x13)[avv])
+                seed = int.from_bytes(av[8:12],'little')
+                asrt(crc_hash(seed,'pkav_seed') == 62)
+                if avv == 2:
+                    asrt(crc_hash(av[12:].split(b'\0',1)[0],'crc32_pkav',seed=seed) == int.from_bytes(av[4:8],'little'))
+                elif avv == 1:
+                    asrt(av[-1] == 0x1A)
+                writefile(o + '/$avinfo.txt',av[12:-1 if avv == 1 else None].replace(b'\0',b'',1))
 
             BUNDLE = []
             hrefs = any(fe['ct'] == 92 for fe in fs)
@@ -1631,10 +1664,12 @@ def read_zip_extra(**l):
                     'vv':f.readu16(),
                     'v':f.read(2),
                     'm':f.readu8(),
+                    'it':1000,
                 }
-                asrt(fe['aes']['v'] == b'AE' and fe['aes']['vv'] in {1,2},f'Unsupported AE-x vendor {repr(fe['aes']['v'])[2:-1]}-{fe["aes"]["vv"]}')
+                asrt(fe['aes']['v'] == b'AE' and fe['aes']['vv'] in {1,2,3},f'Unsupported AE-x vendor {repr(fe['aes']['v'])[2:-1]}-{fe["aes"]["vv"]}')
                 asrt(fe['aes']['m'] in {1,2,3},f'Unsupported AE-x mode {fe["aes"]["m"]}')
                 fe['ct'] = f.readu16()
+                if xep - f.pos >= 2: fe['aes']['it'] = f.readu16() * 10000
             case b'\x07\0': # AV Info
                 fe['avinf'] = f.read(s)
             case b'\x09\0': # OS/2
@@ -1983,15 +2018,27 @@ def writefile_zip(**l):
                 break
     if ct == 99 and 'aes' in fe:
         sml,kml = (0,8,12,16)[fe['aes']['m']],(0,16,24,32)[fe['aes']['m']]
-        salt,kvr,auth,d = d[:sml],d[sml:sml+2],d[-10:],d[sml+2:-10]
-        ksrc['en'] = 'aes_ctr_le'
-        ksrc['eid'] = -99
-        for KEY in get_zip_keys(keys['zip'],**ksrc):
-            k = crc_hash(KEY['k'],'pbkdf2',key=salt,c=1000,size=kml*2 + 2)
-            if k[-2:] != kvr: continue
-            if crc_hash(d,'hmac_sha1',key=k[kml:-2],bytes=True)[:10] != auth: continue
-            d = decrypt(d,'aes_ctr_le',k[:kml],bits=0x80)
-            break
+        if fe['aes']['vv'] > 2:
+            salt,kcv,xrn,d,tag,fin = d[:sml],d[sml:sml+4],d[sml+4:sml+8],d[sml+8:-4],d[-20:-4],d[-4:]
+            ksrc['en'] = 'aes_gcm'
+            ksrc['eid'] = -99
+            for KEY in get_zip_keys(keys['zip'],**ksrc):
+                k = crc_hash(KEY['k'],'pbkdf2_sha256',key=salt,c=fe['aes']['it'],size=kml)
+                aut = crc_hash(b'AUT\0','hkdf_sha256',key=k,size=kml)
+                if crc_hash(b'KCV\0','hmac_sha256',key=aut,bytes=True)[:4] != kcv: continue
+                if crc_hash(b'FIN\0' + tag,'hmac_sha256',key=aut,bytes=True)[:4] != fin: continue
+                d = decrypt(d,'aes_gcm',crc_hash(b'DEK\0' + xrn,'hkdf_sha256',key=k,size=kml),crc_hash(b'NCE\0' + xrn,'hkdf_sha256',key=k,size=12))
+                break
+        else:
+            salt,kvr,auth,d = d[:sml],d[sml:sml+2],d[-10:],d[sml+2:-10]
+            ksrc['en'] = 'aes_ctr_le'
+            ksrc['eid'] = -99
+            for KEY in get_zip_keys(keys['zip'],**ksrc):
+                k = crc_hash(KEY['k'],'pbkdf2_sha1',key=salt,c=fe['aes']['it'],size=kml*2 + 2)
+                if k[-2:] != kvr: continue
+                if crc_hash(d,'hmac_sha1',key=k[kml:-2],bytes=True)[:10] != auth: continue
+                d = decrypt(d,'aes_ctr_le',k[:kml],bits=0x80)
+                break
     elif ct == 22: # Forza
         FRMK,FRHK = l['FRMK'],l['FRHK']
         asrt(len(d) >= 0x230) # min observed block size + fm6apex header
@@ -2030,6 +2077,7 @@ def writefile_zip(**l):
     elif fe['ct'] == 20 and d[:4] != b'\x28\xB5\x2F\xFD': d = decompress(d,'lpaq8',usize=fe['us'])
     elif fe['ct'] == 6: d = decompress(d,ZFMTM[fe['ct']],usize=fe['us'],flags=fe['fl'])
     elif fe['ct'] == 97 and d[:4] != b'wvpk': d = decompress(d,'brotli',usize=fe['us'])
+    elif fe['ct'] == 94 and d[:3] != b'MS\x1F': d = decompress(d,'lz4',usize=fe['us'])
     elif fe['ct'] in {10,15,94,97}: d = decompress(d,ZFMTM[fe['ct']],usize=fe['us'],db=db)
     else: d = decompress(d,ZFMTM[fe['ct']],usize=fe['us'])
     for pht in ('sha256','sha1','md5'):
@@ -2123,6 +2171,7 @@ ZFMTM = {
     99:'aes',
     # 99:'lzfse', # unofficial, Apple
     100:'lzfse', # unofficial, OTEr ZIP, untested, https://github.com/trufae/otezip
+    0x7A6C:'tamp', # unofficial, Xtro-ZIP, https://github.com/johnsonjh/infozip-av
 }
 ZEFMTM = {
     0x6601:('des_cbc',8),

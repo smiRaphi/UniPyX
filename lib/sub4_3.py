@@ -1487,9 +1487,8 @@ def extract4_3(inp:str,out:str,t:str) -> bool:
             if not bn: return
         case 'PlayStation Encrypted SFM':
             db.try_custom()
-            from Cryptodome.Cipher import AES
             from lib.file import File
-            from lib.crypto import decrypt
+            from lib.crypto import decrypt,encrypt
 
             dn = dirname(i)
             for _ in range(3):
@@ -1524,7 +1523,7 @@ def extract4_3(inp:str,out:str,t:str) -> bool:
             for n in nps:
                 for k in (b'!\xf4\x1ak\xad\x8a\x1d>\xcaz\xd5\x86\xc1\x01\xb7\xa9',
                           b'\x02\xcc\xd3F\xb4Y\xcb\x83P^\x8ev\nD\xd4W'):
-                    derk = AES.new(k,AES.MODE_CBC,iv=b'\0'*16).encrypt(n)
+                    derk = encrypt(n, 'aes_cbc',k,bytes(16))
                     dc = decrypt(d,'aes_cbc',derk,div)
                     if dc[-1] > 16: continue
                     dc = dc[:-dc[-1]]

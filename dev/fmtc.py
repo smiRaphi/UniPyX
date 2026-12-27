@@ -4,9 +4,13 @@ from math import ceil
 CREG = re.compile(r'(?s)/(/[^\n]*|\*.*?\*/)')
 
 def parsec(d:str) -> tuple[tuple[int],int,bool]:
-    d = CREG.sub('',d).strip('{}()[]; \n\r\t=').replace('L','').replace('U','')
-    l = 16 if 'L' in d else 8
+    d = CREG.sub('',d).strip('{}()[]; \n\r\t=').lower()
     u0x = '0x' in d
+    if u0x:
+        l = 16 if 'l' in d else 8
+    else:
+        l = None
+    d = d.replace('l','').replace('u','')
 
     #d = [int(x,16) for x in re.findall(r'0x([A-F\d]{8})',d)]
     #d = [int(x) for x in re.findall(r'\bX(\d[\d ]),',d)]
@@ -20,7 +24,7 @@ def fmtl(d:tuple[int]|list[int],l:int=None,u0x:bool=None,c:int=None):
     if c is None:
         if l == 16: c = 4
         elif l == 8: c = 8
-        elif l == 2: c = 16
+        elif l < 4: c = 16
         elif len(d) < 16: c = len(d)
         else: c = 8
     if c < 1: c = len(d)
